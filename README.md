@@ -12,6 +12,7 @@ Neither the import nor the export is implemented yet. For now, the service only 
 - Maven 3.8.8 or newer
 - Docker with Docker Compose, for the dependencies
 - [GitHub CLI](https://cli.github.com/) (`gh`), signed in, for downloading the Docker Compose bundle
+- `curl`, for reloading the Hasura metadata when the dependencies are started
 
 ### Commands
 
@@ -19,8 +20,9 @@ Neither the import nor the export is implemented yet. For now, the service only 
 
 - `build` builds the service with Maven
 - `build:clean` does the same, but removes the results of previous builds first
-- `start:deps` starts the Jore4 database (port 6432), Tiamat (port 3010) and Hasura (port 3201) in Docker containers
-  and waits until they are healthy
+- `start:deps` starts the Jore4 database (port 6432), Tiamat (port 3010), Hasura (port 3201), the auth service
+  (port 3200) and the identity provider (port 9400) in Docker containers, waits until they are healthy and then reloads
+  the Hasura metadata
 - `run` runs the service on port 8080
 - `stop` stops the Docker containers
 - `remove` stops and removes the Docker containers
@@ -34,6 +36,10 @@ a commit reference in the `BUNDLE_REF` environment variable.
 
 The containers have the same names and ports as in the development environments of the other Jore4 services, so stop
 those before running `start:deps`.
+
+Hasura tracks tables that the auth service creates, and the auth service does not start without the identity provider.
+That is why `start:deps` starts them as well. Hasura may still start before everything it tracks is available, so
+`start:deps` reloads the Hasura metadata at the end, and fails if the metadata does not become consistent.
 
 The service does not use the containers yet, so it can be built, tested and run without them.
 
