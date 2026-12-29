@@ -1,0 +1,37 @@
+name: CD
+
+on:
+  # The workflow does not start by itself yet: the triggers below are left out
+  # until the image registry access of the repository exists.
+  #
+  # push:
+  #   branches:
+  #     - main
+  #     - releases/**
+  # pull_request:
+  # workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  run_kotlin_tests:
+    name: Run Kotlin tests
+    uses: ./.github/workflows/run-kotlin-tests.yml
+
+  publish_docker_image_to_acr:
+    needs:
+      - run_kotlin_tests
+    name: Publish Docker image to ACR
+    permissions:
+      id-token: write
+      contents: read
+    uses: HSLdevcom/jore4-tools/.github/workflows/shared-build-and-publish-docker-image.yml@main
+    with:
+      docker_image_name: jore4-gtfs
+      build_arm64_image: true
+    secrets:
+      azure_client_id: ${{ secrets.AZURE_CLIENT_ID }}
+      azure_tenant_id: ${{ secrets.AZURE_TENANT_ID }}
+      azure_subscription_id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}

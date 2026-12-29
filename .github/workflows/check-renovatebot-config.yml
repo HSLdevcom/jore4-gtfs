@@ -1,0 +1,19 @@
+name: Check renovatebot config
+
+on:
+  # The workflow does not start by itself yet: the trigger below is left out
+  # until the image registry access of the repository exists, so that all
+  # workflows of the repository are taken into use together.
+  #
+  # pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate renovatebot config
+    uses: HSLdevcom/jore4-tools/.github/workflows/shared-check-renovatebot-config.yml@main
+    with:
+      config_file_path: .github/renovate.json5

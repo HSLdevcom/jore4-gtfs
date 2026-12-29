@@ -1,0 +1,27 @@
+name: Generate SBOM
+
+on:
+  # The workflow does not start by itself yet: the triggers below are left out
+  # until the image registry access of the repository exists, so that all
+  # workflows of the repository are taken into use together.
+  #
+  # push:
+  #   branches:
+  #     - main
+  #     - 'releases/**'
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  generate-sbom:
+    name: Generate SBOM
+    runs-on: ubuntu-26.04
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Generate SBOM
+        uses: HSLdevcom/jore4-tools/github-actions/generate-sbom@main

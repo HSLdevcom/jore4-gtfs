@@ -1,0 +1,30 @@
+name: CodeQL analysis
+
+on:
+  # The workflow does not start by itself yet: the triggers below are left out
+  # until the image registry access of the repository exists, so that all
+  # workflows of the repository are taken into use together.
+  #
+  # push:
+  #   branches:
+  #     - main
+  # pull_request:
+  #   branches:
+  #     - main
+  # schedule:
+  #   - cron: "0 8 * * *" # every day at 8 AM UTC
+  workflow_call:
+
+permissions:
+  security-events: write
+  packages: read
+  contents: read
+  actions: read
+
+jobs:
+  analyze:
+    uses: HSLdevcom/jore4-tools/.github/workflows/shared-codeql.yml@main
+    with:
+      languages: '["actions", "java-kotlin"]'
+      java_build_command: "mvn clean install -DskipTests"
+      java_version: "25"

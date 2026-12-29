@@ -1,0 +1,35 @@
+name: Run Kotlin tests
+
+on:
+  # this workflow is only called by others, won't be executed on itself
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  run-tests:
+    name: Run Kotlin tests
+    runs-on: ubuntu-26.04
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Start dependencies
+        run: ./development.sh start:deps
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          java-version: "25"
+          java-package: jdk
+          architecture: x64
+          distribution: temurin
+          cache: maven
+
+      - name: Run tests
+        run: mvn clean verify -Pall-tests
