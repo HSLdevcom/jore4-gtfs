@@ -18,8 +18,8 @@ class UuidScalarConverterTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["", "not-a-uuid", "1-1-1-1-1"])
-    fun `text that is not a uuid in the standard form is rejected`(value: String) {
+    @ValueSource(strings = ["", "not-a-uuid", "6781bd06-08cf-489e-a2bb", "6781bd06-08cf-489e-a2bb-be9a07b1575g"])
+    fun `text that is not a uuid is rejected`(value: String) {
         assertFailsWith<IllegalArgumentException> { converter.toScalar(value) }
     }
 

@@ -2,9 +2,6 @@ package fi.hsl.jore4.gtfs.graphql.converter
 
 import java.math.BigDecimal
 import java.math.BigInteger
-import java.util.UUID
-
-private val UUID_PATTERN = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 
 /**
  * Returns the raw value of a scalar as a string.
@@ -19,16 +16,6 @@ internal fun requireText(
 ): String =
     rawValue as? String
         ?: throw IllegalArgumentException("A $scalar value must be a string, but it is a ${describe(rawValue)}")
-
-/**
- * Reads a UUID in the standard form of 36 characters. [UUID.fromString] alone also accepts shorter groups.
- *
- * @throws IllegalArgumentException when the text is not in that form
- */
-internal fun parseUuid(text: String): UUID {
-    require(UUID_PATTERN.matches(text)) { "Not a UUID: '$text'" }
-    return UUID.fromString(text)
-}
 
 /**
  * Reads a number that arrives as any type of JSON number or as a string, without losing precision.

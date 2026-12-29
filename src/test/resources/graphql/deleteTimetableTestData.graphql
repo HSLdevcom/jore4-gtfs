@@ -1,0 +1,20 @@
+# Deletes what InsertTimetableTestData inserted. Deletes nothing when the rows do not exist.
+mutation DeleteTimetableTestData($frameId: uuid!, $serviceId: uuid!, $blockId: uuid!, $vehicleTypeId: uuid!) {
+  timetables {
+    timetables_delete_vehicle_service_block_by_pk(block_id: $blockId) {
+      block_id
+    }
+
+    timetables_delete_vehicle_type_vehicle_type_by_pk(vehicle_type_id: $vehicleTypeId) {
+      vehicle_type_id
+    }
+
+    timetables_delete_vehicle_service_vehicle_service_by_pk(vehicle_service_id: $serviceId) {
+      vehicle_service_id
+    }
+
+    timetables_delete_vehicle_schedule_vehicle_schedule_frame_by_pk(vehicle_schedule_frame_id: $frameId) {
+      vehicle_schedule_frame_id
+    }
+  }
+}

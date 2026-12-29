@@ -1,0 +1,20 @@
+# Reads back what InsertStopRegistryTestData created, straight from the database of the stop registry.
+query StopDatabaseTestData($name: String!, $quayId: String!, $shelterId: String!) {
+  stops_database {
+    stops_database_stop_place(where: { name_value: { _eq: $name } }) {
+      netex_id
+      version
+      from_date
+      centroid
+    }
+
+    stops_database_quay_newest_version(where: { netex_id: { _eq: $quayId } }) {
+      validity_start
+      functional_area
+    }
+
+    stops_database_installed_equipment_version_structure(where: { netex_id: { _eq: $shelterId } }) {
+      seats
+    }
+  }
+}

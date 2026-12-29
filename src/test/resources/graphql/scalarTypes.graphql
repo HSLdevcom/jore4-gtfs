@@ -1,6 +1,7 @@
 # Selects one field of each custom scalar that has a Kotlin type in the generated client, so that the build fails
 # when the converter of a scalar is not set up. The scalars _int4, _text, _uuid and stop_registry_LocalDate are
-# missing, because the schema has them only as arguments.
+# missing, because the schema has them only as arguments. The scalar stop_registry_legacyCoordinates is left
+# without a Kotlin type on purpose.
 query ScalarTypes {
   route_route(limit: 1) {
     # uuid
@@ -58,6 +59,11 @@ query ScalarTypes {
   stop_registry {
     stopPlace(size: 1) {
       __typename
+      # not a scalar, but a list of objects that is read as a map
+      keyValues {
+        key
+        values
+      }
       ... on stop_registry_StopPlace {
         quays {
           # stop_registry_BigDecimal
@@ -75,8 +81,6 @@ query ScalarTypes {
       geometry {
         # stop_registry_Coordinates
         coordinates
-        # stop_registry_legacyCoordinates
-        legacyCoordinates
       }
       validBetween {
         # stop_registry_DateTime

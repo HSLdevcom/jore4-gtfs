@@ -1,0 +1,42 @@
+# Reads back what InsertStopRegistryTestData created, from the stop registry.
+query StopRegistryTestData($stopPlaceId: String!) {
+  stop_registry {
+    stopPlace(id: $stopPlaceId) {
+      __typename
+      id
+      keyValues {
+        key
+        values
+      }
+      geometry {
+        coordinates
+      }
+      validBetween {
+        fromDate
+        toDate
+      }
+      ... on stop_registry_StopPlace {
+        quays {
+          id
+          compassBearing
+          keyValues {
+            key
+            values
+          }
+          geometry {
+            coordinates
+          }
+          placeEquipments {
+            shelterEquipment {
+              id
+              seats
+            }
+          }
+        }
+      }
+      ... on stop_registry_ParentStopPlace {
+        version
+      }
+    }
+  }
+}

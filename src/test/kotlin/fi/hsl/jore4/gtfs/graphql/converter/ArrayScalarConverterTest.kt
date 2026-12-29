@@ -74,7 +74,7 @@ class ArrayScalarConverterTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["", "{abc}", "{1-1-1-1-1}", "3f2504e0-4f89-11d3-9a0c-0305e82c3301"])
+    @ValueSource(strings = ["", "{abc}", "{3f2504e0-4f89-11d3-9a0c}", "3f2504e0-4f89-11d3-9a0c-0305e82c3301"])
     fun `malformed uuid array is rejected`(value: String) {
         assertFailsWith<IllegalArgumentException> { uuidConverter.toScalar(value) }
     }

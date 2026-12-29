@@ -1,0 +1,32 @@
+# Creates a stop place with one quay, which has a shelter, in the stop registry.
+mutation InsertStopRegistryTestData(
+  $name: String!
+  $keyValues: [stop_registry_KeyValuesInput]!
+  $quayKeyValues: [stop_registry_KeyValuesInput]!
+  $coordinates: stop_registry_Coordinates!
+  $validFrom: stop_registry_DateTime!
+  $compassBearing: stop_registry_BigDecimal!
+  $seats: stop_registry_BigInteger!
+) {
+  stop_registry {
+    mutateStopPlace(
+      StopPlace: {
+        name: { lang: "fin", value: $name }
+        keyValues: $keyValues
+        geometry: { type: Point, coordinates: $coordinates }
+        validBetween: { fromDate: $validFrom }
+        quays: [
+          {
+            publicCode: "GTFSTEST"
+            compassBearing: $compassBearing
+            keyValues: $quayKeyValues
+            geometry: { type: Point, coordinates: $coordinates }
+            placeEquipments: { shelterEquipment: [{ seats: $seats }] }
+          }
+        ]
+      }
+    ) {
+      id
+    }
+  }
+}

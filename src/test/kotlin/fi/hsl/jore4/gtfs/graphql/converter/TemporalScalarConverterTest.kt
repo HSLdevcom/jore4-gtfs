@@ -9,7 +9,6 @@ import java.time.LocalDate
 import java.time.OffsetDateTime
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
 
 /**
  * Tests the date, date-time and interval scalars.
@@ -41,9 +40,9 @@ class TemporalScalarConverterTest {
         // stop_registry_DateTime, an offset without a colon
         "2026-07-01T12:34:56.123+0300, 2026-07-01T12:34:56.123+03:00",
         "2026-01-15T07:00:00.000+0100, 2026-01-15T08:00:00+02:00",
-        // timestamp, without an offset
-        "2026-07-01T12:34:56.123456, 2026-07-01T12:34:56.123456+03:00",
-        "2026-01-15T08:00:00, 2026-01-15T08:00:00+02:00"
+        // timestamp, without an offset, is in UTC
+        "2026-07-01T09:34:56.123456, 2026-07-01T12:34:56.123456+03:00",
+        "2026-01-15T06:00:00, 2026-01-15T08:00:00+02:00"
     )
     fun `date-time is read in Helsinki time`(
         wire: String,
@@ -54,18 +53,23 @@ class TemporalScalarConverterTest {
 
     @ParameterizedTest
     @CsvSource(
-        "2026-07-01T09:34:56.123456Z, 2026-07-01T12:34:56.123456+03:00",
-        "2026-01-15T08:00:00+02:00, 2026-01-15T08:00:00+02:00",
-        "2026-01-15T01:00:00-05:00, 2026-01-15T08:00:00+02:00"
+        "2026-07-01T12:34:56.123456+03:00, 2026-07-01T09:34:56.123456Z",
+        "2026-01-15T08:00:00+02:00, 2026-01-15T06:00:00Z",
+        "2026-01-15T01:00:00-05:00, 2026-01-15T06:00:00Z",
+        "2026-01-15T06:00:00Z, 2026-01-15T06:00:00Z"
     )
-    fun `date-time is written in Helsinki time with an offset that has a colon`(
+    fun `date-time is written in UTC`(
         value: String,
         expected: String
     ) {
-        val written = dateTimeConverter.toJson(OffsetDateTime.parse(value)).toString()
+        assertEquals(expected, dateTimeConverter.toJson(OffsetDateTime.parse(value)))
+    }
 
-        assertTrue(Regex(""".+T.+\+0[23]:00""").matches(written), "unexpected form: $written")
-        assertEquals(OffsetDateTime.parse(expected), OffsetDateTime.parse(written))
+    @Test
+    fun `date-time that is written is read back as the same instant`() {
+        val value = OffsetDateTime.parse("2026-07-01T12:34:56.123456+03:00")
+
+        assertEquals(value, dateTimeConverter.toScalar(dateTimeConverter.toJson(value)))
     }
 
     @ParameterizedTest

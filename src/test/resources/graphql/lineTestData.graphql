@@ -1,0 +1,54 @@
+# Reads back what InsertLineTestData inserted. The functions take PostgreSQL arrays, a geography and a float8 as
+# arguments. The line has no routes and the link does not exist, so the last two functions find nothing.
+query LineTestData(
+  $lineId: uuid!
+  $label: String!
+  $observationDate: date!
+  $lineIds: _uuid!
+  $priorities: _int4!
+  $transportationModes: _text!
+  $typesOfLines: _text!
+  $linkId: uuid!
+  $point: geography!
+  $maxDistance: float8!
+) {
+  route_line_by_pk(line_id: $lineId) {
+    line_id
+    label
+    name_i18n
+    validity_start
+    validity_end
+  }
+
+  route_search_for_lines(
+    args: {
+      query: $label
+      observationDate: $observationDate
+      priorities: $priorities
+      transportationModes: $transportationModes
+      typesOfLines: $typesOfLines
+    }
+  ) {
+    line_id
+    line_validity_start
+  }
+
+  route_search_for_routes(
+    args: {
+      query: $label
+      observationDate: $observationDate
+      onLineIds: $lineIds
+      priorities: $priorities
+      transportationModes: $transportationModes
+      typesOfLines: $typesOfLines
+    }
+  ) {
+    route_id
+  }
+
+  infrastructure_network_find_point_direction_on_link(
+    args: { infrastructure_link_uuid: $linkId, point_of_interest: $point, point_max_distance_in_meters: $maxDistance }
+  ) {
+    value
+  }
+}

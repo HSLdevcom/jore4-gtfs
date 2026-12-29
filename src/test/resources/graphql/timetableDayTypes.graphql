@@ -1,0 +1,8 @@
+# Reads one of the day types, which are in the database from the start.
+query TimetableDayTypes {
+  timetables {
+    timetables_service_calendar_day_type(limit: 1, order_by: { label: asc }) {
+      day_type_id
+    }
+  }
+}

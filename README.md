@@ -43,7 +43,7 @@ That is why `start:deps` starts them as well. Hasura may still start before ever
 `start:deps` reloads the Hasura metadata at the end, and fails if the metadata does not become consistent.
 
 Building the service and running the default tests need no containers. Refreshing the GraphQL schema and running the
-Hasura test need them.
+Hasura tests need them.
 
 ### Running the service
 
@@ -71,6 +71,10 @@ as well, start the dependencies and use the `all-tests` profile:
 ./development.sh start:deps
 mvn clean verify -Pall-tests
 ```
+
+These tests need no data in the database. They insert their own rows through Hasura, read them back and delete them, and
+they neither change nor delete other rows. The rows are drafts and have `jore4-gtfs integration test data` in their
+names.
 
 ### Hasura settings
 
@@ -114,7 +118,13 @@ The service has no queries yet, so the directory does not exist. The code genera
 which is why the `no-service-queries` profile of `pom.xml` leaves that step out for as long as the directory is missing.
 
 The queries that only the tests use are in `src/test/resources/graphql`. Their client code is generated to
-`target/generated-test-sources/graphql`, so it does not end up in the service.
+`target/generated-test-sources/graphql`, in the package `fi.hsl.jore4.gtfs.test.generated`, so it does not end up in the
+service.
+
+The custom scalars of the schema are converted to Kotlin and Java types by the converters of the package
+`fi.hsl.jore4.gtfs.graphql.converter`. They are set for both kinds of queries in `pom.xml`. The `keyValues` of the stop
+registry are a list of objects and not a scalar, so the generated client cannot convert them. Read them as a map with
+`toKeyValueMap` of the same package.
 
 ## Technical documentation
 

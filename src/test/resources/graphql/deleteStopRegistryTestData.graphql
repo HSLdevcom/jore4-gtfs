@@ -1,0 +1,6 @@
+# Deletes every version of a stop place, with its quays and their equipment, from the stop registry.
+mutation DeleteStopRegistryTestData($stopPlaceId: String!) {
+  stop_registry {
+    deleteStopPlace(stopPlaceId: $stopPlaceId)
+  }
+}
