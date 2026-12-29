@@ -50,6 +50,10 @@
         <!-- The committed copy of the GraphQL schema of Hasura. -->
         <graphql.schema.file>${project.basedir}/src/main/resources/schema.graphql</graphql.schema.file>
 
+        <!-- The build phase that generates the client code of the queries of the service. The
+             "no-service-queries" profile changes it. -->
+        <graphql.client.phase>generate-sources</graphql.client.phase>
+
         <!-- JUnit tags that are left out of the test run. The "all-tests" profile empties this. -->
         <surefire.excludedGroups>integration</surefire.excludedGroups>
 
@@ -71,6 +75,21 @@
             <id>all-tests</id>
             <properties>
                 <surefire.excludedGroups/>
+            </properties>
+        </profile>
+
+        <!-- Leaves out the generation of the client code of the service while the service has no queries, because
+             graphql-kotlin-maven-plugin fails when it finds no query file. It is active when the directory
+             src/main/resources/graphql does not exist, so the first query that is added there turns it off. -->
+        <profile>
+            <id>no-service-queries</id>
+            <activation>
+                <file>
+                    <missing>${project.basedir}/src/main/resources/graphql</missing>
+                </file>
+            </activation>
+            <properties>
+                <graphql.client.phase>none</graphql.client.phase>
             </properties>
         </profile>
 
@@ -269,7 +288,8 @@
                 </executions>
             </plugin>
 
-            <!-- Generates the GraphQL client code from the schema and the queries, to target/generated-sources/graphql. -->
+            <!-- Generates the GraphQL client code from the schema and the queries. The queries of the service are in
+                 src/main/resources/graphql and the queries that only the tests use in src/test/resources/graphql. -->
             <plugin>
                 <groupId>com.expediagroup</groupId>
                 <artifactId>graphql-kotlin-maven-plugin</artifactId>
@@ -277,7 +297,7 @@
                 <executions>
                     <execution>
                         <id>generate-graphql-client</id>
-                        <phase>generate-sources</phase>
+                        <phase>${graphql.client.phase}</phase>
                         <goals>
                             <goal>generate-client</goal>
                         </goals>
@@ -400,6 +420,20 @@
                                     <converter>fi.hsl.jore4.gtfs.graphql.converter.StopRegistryLegacyCoordinatesScalarConverter</converter>
                                 </customScalar>
                             </customScalars>
+                        </configuration>
+                    </execution>
+                    <!-- To target/generated-test-sources/graphql -->
+                    <execution>
+                        <id>generate-graphql-test-client</id>
+                        <phase>generate-test-sources</phase>
+                        <goals>
+                            <goal>generate-test-client</goal>
+                        </goals>
+                        <configuration>
+                            <packageName>fi.hsl.jore4.gtfs.generated</packageName>
+                            <schemaFile>${graphql.schema.file}</schemaFile>
+                            <queryFileDirectory>${project.basedir}/src/test/resources/graphql</queryFileDirectory>
+                            <serializer>JACKSON</serializer>
                         </configuration>
                     </execution>
                 </executions>

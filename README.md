@@ -106,9 +106,15 @@ mvn initialize -Pgenerate-graphql
 Then commit the changed `schema.graphql`. The command reads the schema from the local Hasura with the settings of the
 `dev` profile. Tiamat has to be running as well, or its part is missing from the schema.
 
-The GraphQL queries of the service are in `src/main/resources/graphql`. From the queries and the schema, the build
+The GraphQL queries of the service belong in `src/main/resources/graphql`. From the queries and the schema, the build
 generates the client code to `target/generated-sources/graphql`, in the package `fi.hsl.jore4.gtfs.generated`. The
 generated code is not committed. To add a query, add a `.graphql` file to that directory and build the service.
+
+The service has no queries yet, so the directory does not exist. The code generator fails when it finds no queries,
+which is why the `no-service-queries` profile of `pom.xml` leaves that step out for as long as the directory is missing.
+
+The queries that only the tests use are in `src/test/resources/graphql`. Their client code is generated to
+`target/generated-test-sources/graphql`, so it does not end up in the service.
 
 ## Technical documentation
 

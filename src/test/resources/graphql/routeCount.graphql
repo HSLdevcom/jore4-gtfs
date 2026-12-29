@@ -1,0 +1,9 @@
+# Counts the routes. The tests use this query to check that a request gets to Hasura and comes back with data,
+# and that a request with a wrong admin secret is reported as an error.
+query RouteCount {
+  route_route_aggregate {
+    aggregate {
+      count
+    }
+  }
+}
