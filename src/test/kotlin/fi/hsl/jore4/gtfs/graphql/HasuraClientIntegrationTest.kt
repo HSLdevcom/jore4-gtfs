@@ -2,6 +2,7 @@ package fi.hsl.jore4.gtfs.graphql
 
 import fi.hsl.jore4.gtfs.config.HasuraConfiguration
 import fi.hsl.jore4.gtfs.generated.RouteCount
+import fi.hsl.jore4.gtfs.generated.ScalarTypes
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -43,5 +44,10 @@ class HasuraClientIntegrationTest
 
             assertTrue(exception.errorMessages.isNotEmpty())
             assertFalse(exception.message.orEmpty().contains(wrongValue))
+        }
+
+        @Test
+        fun `query with every custom scalar is answered without errors`() {
+            assertNotNull(client.sendRequest(ScalarTypes()).stop_registry)
         }
     }

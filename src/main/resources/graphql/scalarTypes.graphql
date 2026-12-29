@@ -1,0 +1,87 @@
+# Selects one field of each custom scalar that has a Kotlin type in the generated client, so that the build fails
+# when the converter of a scalar is not set up. The scalars _int4, _text, _uuid and stop_registry_LocalDate are
+# missing, because the schema has them only as arguments.
+query ScalarTypes {
+  route_route(limit: 1) {
+    # uuid
+    route_id
+    # date
+    validity_start
+    # smallint
+    variant
+    # jsonb
+    name_i18n
+  }
+
+  infrastructure_network_infrastructure_link(limit: 1) {
+    # float8
+    estimated_length_in_metres
+    # geography, a line string
+    shape
+  }
+
+  service_pattern_scheduled_stop_point(limit: 1) {
+    # geography, a point
+    measured_location
+  }
+
+  timetables {
+    timetables_vehicle_schedule_vehicle_schedule_frame(limit: 1) {
+      # timestamptz
+      created_at
+      # daterange
+      validity_range
+    }
+
+    timetables_passing_times_timetabled_passing_time(limit: 1) {
+      # interval
+      passing_time
+    }
+  }
+
+  stops_database {
+    stops_database_quay(limit: 1) {
+      # bigint
+      id
+      # timestamp
+      changed
+      # geometry
+      centroid
+    }
+
+    stops_database_parking(limit: 1) {
+      # numeric
+      total_capacity
+    }
+  }
+
+  stop_registry {
+    stopPlace(size: 1) {
+      __typename
+      ... on stop_registry_StopPlace {
+        quays {
+          # stop_registry_BigDecimal
+          compassBearing
+        }
+      }
+      ... on stop_registry_ParentStopPlace {
+        id
+      }
+    }
+
+    parking(size: 1) {
+      # stop_registry_BigInteger
+      totalCapacity
+      geometry {
+        # stop_registry_Coordinates
+        coordinates
+        # stop_registry_legacyCoordinates
+        legacyCoordinates
+      }
+      validBetween {
+        # stop_registry_DateTime
+        fromDate
+      }
+    }
+  }
+}

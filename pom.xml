@@ -38,6 +38,7 @@
         <graphql-kotlin.version>11.1.0</graphql-kotlin.version>
         <!-- Must be the version that graphql-kotlin-maven-plugin itself uses. -->
         <graphql-java.version>26.1</graphql-java.version>
+        <geojson-jackson.version>3.0</geojson-jackson.version>
         <jetbrains-annotations.version>23.0.0</jetbrains-annotations.version>
 
         <!-- Other properties -->
@@ -285,6 +286,120 @@
                             <schemaFile>${graphql.schema.file}</schemaFile>
                             <queryFileDirectory>${project.basedir}/src/main/resources/graphql</queryFileDirectory>
                             <serializer>JACKSON</serializer>
+                            <!-- The generated client has one converter for each Kotlin type, so scalars that
+                                 share a type must share the converter as well. -->
+                            <customScalars>
+                                <customScalar>
+                                    <scalar>uuid</scalar>
+                                    <type>java.util.UUID</type>
+                                    <converter>fi.hsl.jore4.gtfs.graphql.converter.UuidScalarConverter</converter>
+                                </customScalar>
+                                <customScalar>
+                                    <scalar>date</scalar>
+                                    <type>java.time.LocalDate</type>
+                                    <converter>fi.hsl.jore4.gtfs.graphql.converter.LocalDateScalarConverter</converter>
+                                </customScalar>
+                                <customScalar>
+                                    <scalar>stop_registry_LocalDate</scalar>
+                                    <type>java.time.LocalDate</type>
+                                    <converter>fi.hsl.jore4.gtfs.graphql.converter.LocalDateScalarConverter</converter>
+                                </customScalar>
+                                <customScalar>
+                                    <scalar>timestamptz</scalar>
+                                    <type>java.time.OffsetDateTime</type>
+                                    <converter>fi.hsl.jore4.gtfs.graphql.converter.OffsetDateTimeScalarConverter</converter>
+                                </customScalar>
+                                <customScalar>
+                                    <scalar>timestamp</scalar>
+                                    <type>java.time.OffsetDateTime</type>
+                                    <converter>fi.hsl.jore4.gtfs.graphql.converter.OffsetDateTimeScalarConverter</converter>
+                                </customScalar>
+                                <customScalar>
+                                    <scalar>stop_registry_DateTime</scalar>
+                                    <type>java.time.OffsetDateTime</type>
+                                    <converter>fi.hsl.jore4.gtfs.graphql.converter.OffsetDateTimeScalarConverter</converter>
+                                </customScalar>
+                                <customScalar>
+                                    <scalar>interval</scalar>
+                                    <type>java.time.Duration</type>
+                                    <converter>fi.hsl.jore4.gtfs.graphql.converter.DurationScalarConverter</converter>
+                                </customScalar>
+                                <customScalar>
+                                    <scalar>smallint</scalar>
+                                    <type>kotlin.Short</type>
+                                    <converter>fi.hsl.jore4.gtfs.graphql.converter.ShortScalarConverter</converter>
+                                </customScalar>
+                                <customScalar>
+                                    <scalar>bigint</scalar>
+                                    <type>kotlin.Long</type>
+                                    <converter>fi.hsl.jore4.gtfs.graphql.converter.LongScalarConverter</converter>
+                                </customScalar>
+                                <customScalar>
+                                    <scalar>float8</scalar>
+                                    <type>kotlin.Double</type>
+                                    <converter>fi.hsl.jore4.gtfs.graphql.converter.DoubleScalarConverter</converter>
+                                </customScalar>
+                                <customScalar>
+                                    <scalar>numeric</scalar>
+                                    <type>java.math.BigDecimal</type>
+                                    <converter>fi.hsl.jore4.gtfs.graphql.converter.BigDecimalScalarConverter</converter>
+                                </customScalar>
+                                <customScalar>
+                                    <scalar>stop_registry_BigDecimal</scalar>
+                                    <type>java.math.BigDecimal</type>
+                                    <converter>fi.hsl.jore4.gtfs.graphql.converter.BigDecimalScalarConverter</converter>
+                                </customScalar>
+                                <customScalar>
+                                    <scalar>stop_registry_BigInteger</scalar>
+                                    <type>java.math.BigInteger</type>
+                                    <converter>fi.hsl.jore4.gtfs.graphql.converter.BigIntegerScalarConverter</converter>
+                                </customScalar>
+                                <customScalar>
+                                    <scalar>geography</scalar>
+                                    <type>org.geojson.GeoJsonObject</type>
+                                    <converter>fi.hsl.jore4.gtfs.graphql.converter.GeoJsonScalarConverter</converter>
+                                </customScalar>
+                                <customScalar>
+                                    <scalar>geometry</scalar>
+                                    <type>org.geojson.GeoJsonObject</type>
+                                    <converter>fi.hsl.jore4.gtfs.graphql.converter.GeoJsonScalarConverter</converter>
+                                </customScalar>
+                                <customScalar>
+                                    <scalar>jsonb</scalar>
+                                    <type>tools.jackson.databind.JsonNode</type>
+                                    <converter>fi.hsl.jore4.gtfs.graphql.converter.JsonNodeScalarConverter</converter>
+                                </customScalar>
+                                <customScalar>
+                                    <scalar>_int4</scalar>
+                                    <type>fi.hsl.jore4.gtfs.graphql.converter.Int4Array</type>
+                                    <converter>fi.hsl.jore4.gtfs.graphql.converter.Int4ArrayScalarConverter</converter>
+                                </customScalar>
+                                <customScalar>
+                                    <scalar>_text</scalar>
+                                    <type>fi.hsl.jore4.gtfs.graphql.converter.TextArray</type>
+                                    <converter>fi.hsl.jore4.gtfs.graphql.converter.TextArrayScalarConverter</converter>
+                                </customScalar>
+                                <customScalar>
+                                    <scalar>_uuid</scalar>
+                                    <type>fi.hsl.jore4.gtfs.graphql.converter.UuidArray</type>
+                                    <converter>fi.hsl.jore4.gtfs.graphql.converter.UuidArrayScalarConverter</converter>
+                                </customScalar>
+                                <customScalar>
+                                    <scalar>daterange</scalar>
+                                    <type>fi.hsl.jore4.gtfs.graphql.converter.DateRange</type>
+                                    <converter>fi.hsl.jore4.gtfs.graphql.converter.DateRangeScalarConverter</converter>
+                                </customScalar>
+                                <customScalar>
+                                    <scalar>stop_registry_Coordinates</scalar>
+                                    <type>fi.hsl.jore4.gtfs.graphql.converter.StopRegistryCoordinates</type>
+                                    <converter>fi.hsl.jore4.gtfs.graphql.converter.StopRegistryCoordinatesScalarConverter</converter>
+                                </customScalar>
+                                <customScalar>
+                                    <scalar>stop_registry_legacyCoordinates</scalar>
+                                    <type>fi.hsl.jore4.gtfs.graphql.converter.StopRegistryLegacyCoordinates</type>
+                                    <converter>fi.hsl.jore4.gtfs.graphql.converter.StopRegistryLegacyCoordinatesScalarConverter</converter>
+                                </customScalar>
+                            </customScalars>
                         </configuration>
                     </execution>
                 </executions>
@@ -342,6 +457,13 @@
             <groupId>com.expediagroup</groupId>
             <artifactId>graphql-kotlin-client-jackson</artifactId>
             <version>${graphql-kotlin.version}</version>
+        </dependency>
+
+        <!-- GeoJSON types for the geography and geometry scalars -->
+        <dependency>
+            <groupId>de.grundid.opendatalab</groupId>
+            <artifactId>geojson-jackson</artifactId>
+            <version>${geojson-jackson.version}</version>
         </dependency>
 
         <dependency>
