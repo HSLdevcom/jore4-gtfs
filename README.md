@@ -41,7 +41,7 @@ Hasura tracks tables that the auth service creates, and the auth service does no
 That is why `start:deps` starts them as well. Hasura may still start before everything it tracks is available, so
 `start:deps` reloads the Hasura metadata at the end, and fails if the metadata does not become consistent.
 
-The service does not use the containers yet, so it can be built, tested and run without them.
+Building the service and running the tests need no containers. Refreshing the GraphQL schema needs them.
 
 ### Running the service
 
@@ -61,6 +61,20 @@ curl --fail http://localhost:8080/actuator/health
 
 `mvn clean verify` builds the service, runs the tests and checks the code style with
 [ktlint](https://github.com/pinterest/ktlint). To run only the ktlint check, use `mvn ktlint:check`.
+
+### GraphQL schema
+
+`src/main/resources/schema.graphql` is a copy of the GraphQL schema of Hasura, including the part that comes from
+Tiamat. The file is not edited by hand. Refresh it when the schema of
+[jore4-hasura](https://github.com/HSLdevcom/jore4-hasura) or Tiamat has changed:
+
+```sh
+./development.sh start:deps
+mvn initialize -Pgenerate-graphql
+```
+
+Then commit the changed `schema.graphql`. The command reads the schema from the local Hasura with the settings in
+`profiles/dev/config.properties`. Tiamat has to be running as well, or its part is missing from the schema.
 
 ## Technical documentation
 

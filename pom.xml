@@ -29,16 +29,60 @@
         <maven-enforcer-plugin.version>3.6.3</maven-enforcer-plugin.version>
         <surefire-plugin.version>3.6.1</surefire-plugin.version>
         <ktlint-plugin.version>3.7.1</ktlint-plugin.version>
+        <exec-maven-plugin.version>3.8.0</exec-maven-plugin.version>
 
         <!-- Library versions -->
         <onebusaway-gtfs.version>15.0.0</onebusaway-gtfs.version>
+        <!-- Must be the version that graphql-kotlin-maven-plugin itself uses. -->
+        <graphql-java.version>26.1</graphql-java.version>
 
         <!-- Other properties -->
         <start.class>fi.hsl.jore4.gtfs.GtfsApplicationKt</start.class>
 
+        <!-- The committed copy of the GraphQL schema of Hasura. -->
+        <graphql.schema.file>${project.basedir}/src/main/resources/schema.graphql</graphql.schema.file>
+
         <!-- 3.8.8 is the latest version available in Github Actions -->
         <maven-enforcer.plugin.mvn-min-version>3.8.8</maven-enforcer.plugin.mvn-min-version>
     </properties>
+
+    <profiles>
+        <!-- Downloads the GraphQL schema from the local Hasura: mvn initialize -Pgenerate-graphql -->
+        <profile>
+            <id>generate-graphql</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <version>${exec-maven-plugin.version}</version>
+                        <executions>
+                            <execution>
+                                <id>download-graphql-schema</id>
+                                <phase>initialize</phase>
+                                <goals>
+                                    <goal>exec</goal>
+                                </goals>
+                                <configuration>
+                                    <executable>java</executable>
+                                    <!-- graphql-java is a test dependency. -->
+                                    <classpathScope>test</classpathScope>
+                                    <arguments>
+                                        <argument>-classpath</argument>
+                                        <classpath/>
+                                        <argument>${project.basedir}/src/build/DownloadSchema.java</argument>
+                                        <!-- Always the settings of the local environment. -->
+                                        <argument>${project.basedir}/profiles/dev/config.properties</argument>
+                                        <argument>${graphql.schema.file}</argument>
+                                    </arguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 
     <build>
         <sourceDirectory>${project.basedir}/src/main/kotlin</sourceDirectory>
@@ -221,6 +265,14 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Only for src/build/DownloadSchema.java, which is run with the test classpath. -->
+        <dependency>
+            <groupId>com.graphql-java</groupId>
+            <artifactId>graphql-java</artifactId>
+            <version>${graphql-java.version}</version>
             <scope>test</scope>
         </dependency>
 
