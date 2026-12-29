@@ -2,7 +2,8 @@
 
 A Spring Boot server application for importing and exporting [GTFS](https://gtfs.org/) data in Jore4.
 
-Neither the import nor the export is implemented yet. For now, the service only has a health endpoint.
+Neither the import nor the export is implemented yet. For now, the service has a health endpoint and a GraphQL client
+for Hasura.
 
 ## Development
 
@@ -26,7 +27,7 @@ Neither the import nor the export is implemented yet. For now, the service only 
 - `run` runs the service on port 8080
 - `stop` stops the Docker containers
 - `remove` stops and removes the Docker containers
-- `test` runs all tests
+- `test` runs the tests that need no Docker containers
 - `help` shows the usage information
 
 `start:deps` downloads the Docker Compose files from
@@ -41,7 +42,8 @@ Hasura tracks tables that the auth service creates, and the auth service does no
 That is why `start:deps` starts them as well. Hasura may still start before everything it tracks is available, so
 `start:deps` reloads the Hasura metadata at the end, and fails if the metadata does not become consistent.
 
-Building the service and running the tests need no containers. Refreshing the GraphQL schema needs them.
+Building the service and running the default tests need no containers. Refreshing the GraphQL schema and running the
+Hasura test need them.
 
 ### Running the service
 
@@ -62,7 +64,35 @@ curl --fail http://localhost:8080/actuator/health
 `mvn clean verify` builds the service, runs the tests and checks the code style with
 [ktlint](https://github.com/pinterest/ktlint). To run only the ktlint check, use `mvn ktlint:check`.
 
-### GraphQL schema
+The tests that need the Docker containers have the JUnit tag `integration` and are left out by default. To run them
+as well, start the dependencies and use the `all-tests` profile:
+
+```sh
+./development.sh start:deps
+mvn clean verify -Pall-tests
+```
+
+### Hasura settings
+
+The service reads data from Hasura over GraphQL. It has two settings for that:
+
+| Setting         | Environment variable | Meaning                               |
+| --------------- | -------------------- | ------------------------------------- |
+| `hasura.url`    | `HASURA_URL`         | URL of the GraphQL endpoint of Hasura |
+| `hasura.secret` | `HASURA_SECRET`      | Admin secret of Hasura                |
+
+The values are set at build time from `profiles/<profile>/config.properties`, and an environment variable overrides the
+built-in value at run time. There are two profiles:
+
+- `dev` is the default. It has the URL and the admin secret of the Hasura that `start:deps` starts.
+- `prod` is selected with `mvn clean verify -Pprod`. It has the URL of Hasura inside the cluster and no admin secret, so
+  the secret has to be given in `HASURA_SECRET`.
+
+The service does not start when either setting is blank.
+
+For now, the service uses the admin secret of Hasura, which gives it access to everything in Hasura.
+
+### GraphQL schema and queries
 
 `src/main/resources/schema.graphql` is a copy of the GraphQL schema of Hasura, including the part that comes from
 Tiamat. The file is not edited by hand. Refresh it when the schema of
@@ -73,8 +103,12 @@ Tiamat. The file is not edited by hand. Refresh it when the schema of
 mvn initialize -Pgenerate-graphql
 ```
 
-Then commit the changed `schema.graphql`. The command reads the schema from the local Hasura with the settings in
-`profiles/dev/config.properties`. Tiamat has to be running as well, or its part is missing from the schema.
+Then commit the changed `schema.graphql`. The command reads the schema from the local Hasura with the settings of the
+`dev` profile. Tiamat has to be running as well, or its part is missing from the schema.
+
+The GraphQL queries of the service are in `src/main/resources/graphql`. From the queries and the schema, the build
+generates the client code to `target/generated-sources/graphql`, in the package `fi.hsl.jore4.gtfs.generated`. The
+generated code is not committed. To add a query, add a `.graphql` file to that directory and build the service.
 
 ## Technical documentation
 

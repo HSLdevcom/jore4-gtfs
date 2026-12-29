@@ -33,20 +33,46 @@
 
         <!-- Library versions -->
         <onebusaway-gtfs.version>15.0.0</onebusaway-gtfs.version>
+        <kotlin-logging-jvm.version>8.0.7</kotlin-logging-jvm.version>
+        <!-- Also the version of the Maven plugin that generates the GraphQL client code. -->
+        <graphql-kotlin.version>11.1.0</graphql-kotlin.version>
         <!-- Must be the version that graphql-kotlin-maven-plugin itself uses. -->
         <graphql-java.version>26.1</graphql-java.version>
+        <jetbrains-annotations.version>23.0.0</jetbrains-annotations.version>
 
         <!-- Other properties -->
         <start.class>fi.hsl.jore4.gtfs.GtfsApplicationKt</start.class>
 
+        <!-- Selects the settings file profiles/<id>/config.properties. The "prod" profile changes it. -->
+        <build.profile.id>dev</build.profile.id>
+
         <!-- The committed copy of the GraphQL schema of Hasura. -->
         <graphql.schema.file>${project.basedir}/src/main/resources/schema.graphql</graphql.schema.file>
+
+        <!-- JUnit tags that are left out of the test run. The "all-tests" profile empties this. -->
+        <surefire.excludedGroups>integration</surefire.excludedGroups>
 
         <!-- 3.8.8 is the latest version available in Github Actions -->
         <maven-enforcer.plugin.mvn-min-version>3.8.8</maven-enforcer.plugin.mvn-min-version>
     </properties>
 
     <profiles>
+        <!-- Builds with the production settings. -->
+        <profile>
+            <id>prod</id>
+            <properties>
+                <build.profile.id>prod</build.profile.id>
+            </properties>
+        </profile>
+
+        <!-- Also runs the tests that need the Docker containers of "./development.sh start:deps". -->
+        <profile>
+            <id>all-tests</id>
+            <properties>
+                <surefire.excludedGroups/>
+            </properties>
+        </profile>
+
         <!-- Downloads the GraphQL schema from the local Hasura: mvn initialize -Pgenerate-graphql -->
         <profile>
             <id>generate-graphql</id>
@@ -87,6 +113,11 @@
     <build>
         <sourceDirectory>${project.basedir}/src/main/kotlin</sourceDirectory>
         <testSourceDirectory>${project.basedir}/src/test/kotlin</testSourceDirectory>
+
+        <!-- Values for the @name@ placeholders of application.properties. -->
+        <filters>
+            <filter>profiles/${build.profile.id}/config.properties</filter>
+        </filters>
 
         <plugins>
             <plugin>
@@ -199,6 +230,9 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${surefire-plugin.version}</version>
+                <configuration>
+                    <excludedGroups>${surefire.excludedGroups}</excludedGroups>
+                </configuration>
             </plugin>
 
             <plugin>
@@ -210,11 +244,20 @@
                 <!-- The repackage execution comes from the Spring Boot parent POM. -->
             </plugin>
 
-            <!-- Lints the main and the test sources (the default source roots of the plugin). -->
+            <!-- Lints the main and the test sources. The source roots are set here, so that the generated GraphQL
+                 client code is left out, also when the check is run on its own with "mvn ktlint:check". -->
             <plugin>
                 <groupId>com.github.gantsign.maven</groupId>
                 <artifactId>ktlint-maven-plugin</artifactId>
                 <version>${ktlint-plugin.version}</version>
+                <configuration>
+                    <sourceRoots>
+                        <sourceRoot>${project.basedir}/src/main/kotlin</sourceRoot>
+                    </sourceRoots>
+                    <testSourceRoots>
+                        <testSourceRoot>${project.basedir}/src/test/kotlin</testSourceRoot>
+                    </testSourceRoots>
+                </configuration>
                 <executions>
                     <execution>
                         <id>check</id>
@@ -224,8 +267,42 @@
                     </execution>
                 </executions>
             </plugin>
+
+            <!-- Generates the GraphQL client code from the schema and the queries, to target/generated-sources/graphql. -->
+            <plugin>
+                <groupId>com.expediagroup</groupId>
+                <artifactId>graphql-kotlin-maven-plugin</artifactId>
+                <version>${graphql-kotlin.version}</version>
+                <executions>
+                    <execution>
+                        <id>generate-graphql-client</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate-client</goal>
+                        </goals>
+                        <configuration>
+                            <packageName>fi.hsl.jore4.gtfs.generated</packageName>
+                            <schemaFile>${graphql.schema.file}</schemaFile>
+                            <queryFileDirectory>${project.basedir}/src/main/resources/graphql</queryFileDirectory>
+                            <serializer>JACKSON</serializer>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- kotlin-stdlib and kotlinx-coroutines ask for different versions of this. The higher one is set
+                 here, so that the requireUpperBoundDeps rule passes. -->
+            <dependency>
+                <groupId>org.jetbrains</groupId>
+                <artifactId>annotations</artifactId>
+                <version>${jetbrains-annotations.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <dependency>
@@ -248,6 +325,23 @@
             <artifactId>kotlin-reflect</artifactId>
             <!-- version inherited from the Spring Boot parent POM -->
             <version>${kotlin.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>io.github.oshai</groupId>
+            <artifactId>kotlin-logging-jvm</artifactId>
+            <version>${kotlin-logging-jvm.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.expediagroup</groupId>
+            <artifactId>graphql-kotlin-ktor-client</artifactId>
+            <version>${graphql-kotlin.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.expediagroup</groupId>
+            <artifactId>graphql-kotlin-client-jackson</artifactId>
+            <version>${graphql-kotlin.version}</version>
         </dependency>
 
         <dependency>

@@ -1,0 +1,7 @@
+query RouteCount {
+  route_route_aggregate {
+    aggregate {
+      count
+    }
+  }
+}
