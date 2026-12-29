@@ -1,0 +1,8 @@
+# Finds the stop places that have the given name, for deleting them.
+query StopRegistryTestDataIds($name: String!) {
+  stops_database {
+    stops_database_stop_place(where: { name_value: { _eq: $name } }, distinct_on: netex_id) {
+      netex_id
+    }
+  }
+}

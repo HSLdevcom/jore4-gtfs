@@ -1,6 +1,7 @@
 package fi.hsl.jore4.gtfs
 
 import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan
 import org.springframework.boot.runApplication
 
 fun main(args: Array<String>) {
@@ -11,4 +12,5 @@ fun main(args: Array<String>) {
  * Spring boot application definition.
  */
 @SpringBootApplication
+@ConfigurationPropertiesScan
 class GtfsApplication

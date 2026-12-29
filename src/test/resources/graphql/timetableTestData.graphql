@@ -1,0 +1,27 @@
+# Reads back what InsertTimetableTestData inserted.
+query TimetableTestData($frameId: uuid!) {
+  timetables {
+    timetables_vehicle_schedule_vehicle_schedule_frame_by_pk(vehicle_schedule_frame_id: $frameId) {
+      vehicle_schedule_frame_id
+      label
+      name_i18n
+      validity_start
+      validity_end
+      validity_range
+      created_at
+      vehicle_services {
+        vehicle_service_id
+        day_type_id
+        blocks {
+          block_id
+          preparing_time
+          finishing_time
+          vehicle_type {
+            vehicle_type_id
+            hsl_id
+          }
+        }
+      }
+    }
+  }
+}

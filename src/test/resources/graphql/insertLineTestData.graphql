@@ -1,0 +1,26 @@
+# Inserts a draft line. It gets no routes: with the change history triggers of jore4-hasura, a route that has no
+# infrastructure links cannot be deleted, and neither can an infrastructure link that is on no route.
+mutation InsertLineTestData(
+  $lineId: uuid!
+  $label: String!
+  $name: jsonb!
+  $validityStart: date!
+  $validityEnd: date!
+) {
+  insert_route_line_one(
+    object: {
+      line_id: $lineId
+      label: $label
+      name_i18n: $name
+      short_name_i18n: $name
+      primary_vehicle_mode: bus
+      type_of_line: stopping_bus_service
+      transport_target: helsinki_internal_traffic
+      priority: 30
+      validity_start: $validityStart
+      validity_end: $validityEnd
+    }
+  ) {
+    line_id
+  }
+}

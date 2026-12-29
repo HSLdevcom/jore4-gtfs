@@ -1,0 +1,11 @@
+# Deletes what InsertLineTestData inserted, and the change history that the database wrote of the line. Deletes
+# nothing when the rows do not exist.
+mutation DeleteLineTestData($lineId: uuid!) {
+  delete_route_line_by_pk(line_id: $lineId) {
+    line_id
+  }
+
+  delete_route_line_change_history(where: { line_id: { _eq: $lineId } }) {
+    affected_rows
+  }
+}

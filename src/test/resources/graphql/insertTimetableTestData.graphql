@@ -1,0 +1,58 @@
+# Inserts a draft vehicle schedule frame with one vehicle service and one block, and a vehicle type for the block.
+mutation InsertTimetableTestData(
+  $frameId: uuid!
+  $serviceId: uuid!
+  $blockId: uuid!
+  $vehicleTypeId: uuid!
+  $vehicleTypeHslId: smallint!
+  $dayTypeId: uuid!
+  $label: String!
+  $name: jsonb!
+  $validityStart: date!
+  $validityEnd: date!
+  $createdAt: timestamptz!
+  $preparingTime: interval!
+  $finishingTime: interval!
+) {
+  timetables {
+    timetables_insert_vehicle_schedule_vehicle_schedule_frame_one(
+      object: {
+        vehicle_schedule_frame_id: $frameId
+        label: $label
+        booking_label: $label
+        name_i18n: $name
+        priority: 30
+        validity_start: $validityStart
+        validity_end: $validityEnd
+        created_at: $createdAt
+        vehicle_services: {
+          data: [
+            {
+              vehicle_service_id: $serviceId
+              day_type_id: $dayTypeId
+              blocks: {
+                data: [
+                  {
+                    block_id: $blockId
+                    preparing_time: $preparingTime
+                    finishing_time: $finishingTime
+                    vehicle_type: {
+                      data: {
+                        vehicle_type_id: $vehicleTypeId
+                        hsl_id: $vehicleTypeHslId
+                        label: $label
+                        description_i18n: $name
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ) {
+      vehicle_schedule_frame_id
+    }
+  }
+}

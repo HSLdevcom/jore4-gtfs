@@ -29,20 +29,115 @@
         <maven-enforcer-plugin.version>3.6.3</maven-enforcer-plugin.version>
         <surefire-plugin.version>3.6.1</surefire-plugin.version>
         <ktlint-plugin.version>3.7.1</ktlint-plugin.version>
+        <exec-maven-plugin.version>3.8.0</exec-maven-plugin.version>
 
         <!-- Library versions -->
         <onebusaway-gtfs.version>15.0.0</onebusaway-gtfs.version>
+        <kotlin-logging-jvm.version>8.0.7</kotlin-logging-jvm.version>
+        <!-- Also the version of the Maven plugin that generates the GraphQL client code. -->
+        <graphql-kotlin.version>11.1.0</graphql-kotlin.version>
+        <!-- Must be the version that graphql-kotlin-maven-plugin itself uses. -->
+        <graphql-java.version>26.1</graphql-java.version>
+        <geojson-jackson.version>3.0</geojson-jackson.version>
+        <jetbrains-annotations.version>23.0.0</jetbrains-annotations.version>
 
         <!-- Other properties -->
         <start.class>fi.hsl.jore4.gtfs.GtfsApplicationKt</start.class>
+
+        <!-- Selects the settings file profiles/<id>/config.properties. The "prod" profile changes it. -->
+        <build.profile.id>dev</build.profile.id>
+
+        <!-- The committed copy of the GraphQL schema of Hasura. -->
+        <graphql.schema.file>${project.basedir}/src/main/resources/schema.graphql</graphql.schema.file>
+
+        <!-- The build phase that generates the client code of the queries of the service. The
+             "no-service-queries" profile changes it. -->
+        <graphql.client.phase>generate-sources</graphql.client.phase>
+
+        <!-- JUnit tags that are left out of the test run. The "all-tests" profile empties this. -->
+        <surefire.excludedGroups>integration</surefire.excludedGroups>
 
         <!-- 3.8.8 is the latest version available in Github Actions -->
         <maven-enforcer.plugin.mvn-min-version>3.8.8</maven-enforcer.plugin.mvn-min-version>
     </properties>
 
+    <profiles>
+        <!-- Builds with the production settings. -->
+        <profile>
+            <id>prod</id>
+            <properties>
+                <build.profile.id>prod</build.profile.id>
+            </properties>
+        </profile>
+
+        <!-- Also runs the tests that need the Docker containers of "./development.sh start:deps". -->
+        <profile>
+            <id>all-tests</id>
+            <properties>
+                <surefire.excludedGroups/>
+            </properties>
+        </profile>
+
+        <!-- Leaves out the generation of the client code of the service while the service has no queries, because
+             graphql-kotlin-maven-plugin fails when it finds no query file. It is active when the directory
+             src/main/resources/graphql does not exist, so the first query that is added there turns it off. -->
+        <profile>
+            <id>no-service-queries</id>
+            <activation>
+                <file>
+                    <missing>${project.basedir}/src/main/resources/graphql</missing>
+                </file>
+            </activation>
+            <properties>
+                <graphql.client.phase>none</graphql.client.phase>
+            </properties>
+        </profile>
+
+        <!-- Downloads the GraphQL schema from the local Hasura: mvn initialize -Pgenerate-graphql -->
+        <profile>
+            <id>generate-graphql</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <version>${exec-maven-plugin.version}</version>
+                        <executions>
+                            <execution>
+                                <id>download-graphql-schema</id>
+                                <phase>initialize</phase>
+                                <goals>
+                                    <goal>exec</goal>
+                                </goals>
+                                <configuration>
+                                    <executable>java</executable>
+                                    <!-- graphql-java is a test dependency. -->
+                                    <classpathScope>test</classpathScope>
+                                    <arguments>
+                                        <argument>-classpath</argument>
+                                        <classpath/>
+                                        <argument>${project.basedir}/src/build/DownloadSchema.java</argument>
+                                        <!-- Always the settings of the local environment. -->
+                                        <argument>${project.basedir}/profiles/dev/config.properties</argument>
+                                        <argument>${graphql.schema.file}</argument>
+                                    </arguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+
     <build>
         <sourceDirectory>${project.basedir}/src/main/kotlin</sourceDirectory>
         <testSourceDirectory>${project.basedir}/src/test/kotlin</testSourceDirectory>
+
+        <!-- Values for the @name@ placeholders of application.properties. -->
+        <filters>
+            <filter>profiles/${build.profile.id}/config.properties</filter>
+        </filters>
 
         <plugins>
             <plugin>
@@ -155,6 +250,9 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${surefire-plugin.version}</version>
+                <configuration>
+                    <excludedGroups>${surefire.excludedGroups}</excludedGroups>
+                </configuration>
             </plugin>
 
             <plugin>
@@ -166,11 +264,20 @@
                 <!-- The repackage execution comes from the Spring Boot parent POM. -->
             </plugin>
 
-            <!-- Lints the main and the test sources (the default source roots of the plugin). -->
+            <!-- Lints the main and the test sources. The source roots are set here, so that the generated GraphQL
+                 client code is left out, also when the check is run on its own with "mvn ktlint:check". -->
             <plugin>
                 <groupId>com.github.gantsign.maven</groupId>
                 <artifactId>ktlint-maven-plugin</artifactId>
                 <version>${ktlint-plugin.version}</version>
+                <configuration>
+                    <sourceRoots>
+                        <sourceRoot>${project.basedir}/src/main/kotlin</sourceRoot>
+                    </sourceRoots>
+                    <testSourceRoots>
+                        <testSourceRoot>${project.basedir}/src/test/kotlin</testSourceRoot>
+                    </testSourceRoots>
+                </configuration>
                 <executions>
                     <execution>
                         <id>check</id>
@@ -180,8 +287,168 @@
                     </execution>
                 </executions>
             </plugin>
+
+            <!-- Generates the GraphQL client code from the schema and the queries. The queries of the service are in
+                 src/main/resources/graphql and the queries that only the tests use in src/test/resources/graphql. -->
+            <plugin>
+                <groupId>com.expediagroup</groupId>
+                <artifactId>graphql-kotlin-maven-plugin</artifactId>
+                <version>${graphql-kotlin.version}</version>
+                <configuration>
+                    <schemaFile>${graphql.schema.file}</schemaFile>
+                    <serializer>JACKSON</serializer>
+                    <!-- The generated client has one converter for each Kotlin type, so scalars that
+                         share a type must share the converter as well. -->
+                    <customScalars>
+                        <customScalar>
+                            <scalar>uuid</scalar>
+                            <type>java.util.UUID</type>
+                            <converter>fi.hsl.jore4.gtfs.graphql.converter.UuidScalarConverter</converter>
+                        </customScalar>
+                        <customScalar>
+                            <scalar>date</scalar>
+                            <type>java.time.LocalDate</type>
+                            <converter>fi.hsl.jore4.gtfs.graphql.converter.LocalDateScalarConverter</converter>
+                        </customScalar>
+                        <customScalar>
+                            <scalar>stop_registry_LocalDate</scalar>
+                            <type>java.time.LocalDate</type>
+                            <converter>fi.hsl.jore4.gtfs.graphql.converter.LocalDateScalarConverter</converter>
+                        </customScalar>
+                        <customScalar>
+                            <scalar>timestamptz</scalar>
+                            <type>java.time.OffsetDateTime</type>
+                            <converter>fi.hsl.jore4.gtfs.graphql.converter.OffsetDateTimeScalarConverter</converter>
+                        </customScalar>
+                        <customScalar>
+                            <scalar>timestamp</scalar>
+                            <type>java.time.OffsetDateTime</type>
+                            <converter>fi.hsl.jore4.gtfs.graphql.converter.OffsetDateTimeScalarConverter</converter>
+                        </customScalar>
+                        <customScalar>
+                            <scalar>stop_registry_DateTime</scalar>
+                            <type>java.time.OffsetDateTime</type>
+                            <converter>fi.hsl.jore4.gtfs.graphql.converter.OffsetDateTimeScalarConverter</converter>
+                        </customScalar>
+                        <customScalar>
+                            <scalar>interval</scalar>
+                            <type>java.time.Duration</type>
+                            <converter>fi.hsl.jore4.gtfs.graphql.converter.DurationScalarConverter</converter>
+                        </customScalar>
+                        <customScalar>
+                            <scalar>smallint</scalar>
+                            <type>kotlin.Short</type>
+                            <converter>fi.hsl.jore4.gtfs.graphql.converter.ShortScalarConverter</converter>
+                        </customScalar>
+                        <customScalar>
+                            <scalar>bigint</scalar>
+                            <type>kotlin.Long</type>
+                            <converter>fi.hsl.jore4.gtfs.graphql.converter.LongScalarConverter</converter>
+                        </customScalar>
+                        <customScalar>
+                            <scalar>float8</scalar>
+                            <type>kotlin.Double</type>
+                            <converter>fi.hsl.jore4.gtfs.graphql.converter.DoubleScalarConverter</converter>
+                        </customScalar>
+                        <customScalar>
+                            <scalar>numeric</scalar>
+                            <type>java.math.BigDecimal</type>
+                            <converter>fi.hsl.jore4.gtfs.graphql.converter.BigDecimalScalarConverter</converter>
+                        </customScalar>
+                        <customScalar>
+                            <scalar>stop_registry_BigDecimal</scalar>
+                            <type>java.math.BigDecimal</type>
+                            <converter>fi.hsl.jore4.gtfs.graphql.converter.BigDecimalScalarConverter</converter>
+                        </customScalar>
+                        <customScalar>
+                            <scalar>stop_registry_BigInteger</scalar>
+                            <type>java.math.BigInteger</type>
+                            <converter>fi.hsl.jore4.gtfs.graphql.converter.BigIntegerScalarConverter</converter>
+                        </customScalar>
+                        <customScalar>
+                            <scalar>geography</scalar>
+                            <type>org.geojson.GeoJsonObject</type>
+                            <converter>fi.hsl.jore4.gtfs.graphql.converter.GeoJsonScalarConverter</converter>
+                        </customScalar>
+                        <customScalar>
+                            <scalar>geometry</scalar>
+                            <type>org.geojson.GeoJsonObject</type>
+                            <converter>fi.hsl.jore4.gtfs.graphql.converter.GeoJsonScalarConverter</converter>
+                        </customScalar>
+                        <customScalar>
+                            <scalar>jsonb</scalar>
+                            <type>tools.jackson.databind.JsonNode</type>
+                            <converter>fi.hsl.jore4.gtfs.graphql.converter.JsonNodeScalarConverter</converter>
+                        </customScalar>
+                        <customScalar>
+                            <scalar>_int4</scalar>
+                            <type>fi.hsl.jore4.gtfs.graphql.converter.Int4Array</type>
+                            <converter>fi.hsl.jore4.gtfs.graphql.converter.Int4ArrayScalarConverter</converter>
+                        </customScalar>
+                        <customScalar>
+                            <scalar>_text</scalar>
+                            <type>fi.hsl.jore4.gtfs.graphql.converter.TextArray</type>
+                            <converter>fi.hsl.jore4.gtfs.graphql.converter.TextArrayScalarConverter</converter>
+                        </customScalar>
+                        <customScalar>
+                            <scalar>_uuid</scalar>
+                            <type>fi.hsl.jore4.gtfs.graphql.converter.UuidArray</type>
+                            <converter>fi.hsl.jore4.gtfs.graphql.converter.UuidArrayScalarConverter</converter>
+                        </customScalar>
+                        <customScalar>
+                            <scalar>daterange</scalar>
+                            <type>fi.hsl.jore4.gtfs.graphql.converter.DateRange</type>
+                            <converter>fi.hsl.jore4.gtfs.graphql.converter.DateRangeScalarConverter</converter>
+                        </customScalar>
+                        <customScalar>
+                            <scalar>stop_registry_Coordinates</scalar>
+                            <type>org.geojson.LngLatAlt</type>
+                            <converter>fi.hsl.jore4.gtfs.graphql.converter.StopRegistryCoordinatesScalarConverter</converter>
+                        </customScalar>
+                    </customScalars>
+                </configuration>
+                <executions>
+                    <!-- To target/generated-sources/graphql -->
+                    <execution>
+                        <id>generate-graphql-client</id>
+                        <phase>${graphql.client.phase}</phase>
+                        <goals>
+                            <goal>generate-client</goal>
+                        </goals>
+                        <configuration>
+                            <packageName>fi.hsl.jore4.gtfs.generated</packageName>
+                            <queryFileDirectory>${project.basedir}/src/main/resources/graphql</queryFileDirectory>
+                        </configuration>
+                    </execution>
+                    <!-- To target/generated-test-sources/graphql. The package differs from the one above, so that a
+                         class of the tests never hides a class of the service. -->
+                    <execution>
+                        <id>generate-graphql-test-client</id>
+                        <phase>generate-test-sources</phase>
+                        <goals>
+                            <goal>generate-test-client</goal>
+                        </goals>
+                        <configuration>
+                            <packageName>fi.hsl.jore4.gtfs.test.generated</packageName>
+                            <queryFileDirectory>${project.basedir}/src/test/resources/graphql</queryFileDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- kotlin-stdlib and kotlinx-coroutines ask for different versions of this. The higher one is set
+                 here, so that the requireUpperBoundDeps rule passes. -->
+            <dependency>
+                <groupId>org.jetbrains</groupId>
+                <artifactId>annotations</artifactId>
+                <version>${jetbrains-annotations.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <dependency>
@@ -207,6 +474,30 @@
         </dependency>
 
         <dependency>
+            <groupId>io.github.oshai</groupId>
+            <artifactId>kotlin-logging-jvm</artifactId>
+            <version>${kotlin-logging-jvm.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.expediagroup</groupId>
+            <artifactId>graphql-kotlin-ktor-client</artifactId>
+            <version>${graphql-kotlin.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.expediagroup</groupId>
+            <artifactId>graphql-kotlin-client-jackson</artifactId>
+            <version>${graphql-kotlin.version}</version>
+        </dependency>
+
+        <!-- GeoJSON types for the geography and geometry scalars -->
+        <dependency>
+            <groupId>de.grundid.opendatalab</groupId>
+            <artifactId>geojson-jackson</artifactId>
+            <version>${geojson-jackson.version}</version>
+        </dependency>
+
+        <dependency>
             <groupId>org.onebusaway</groupId>
             <artifactId>onebusaway-gtfs</artifactId>
             <version>${onebusaway-gtfs.version}</version>
@@ -221,6 +512,14 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Only for src/build/DownloadSchema.java, which is run with the test classpath. -->
+        <dependency>
+            <groupId>com.graphql-java</groupId>
+            <artifactId>graphql-java</artifactId>
+            <version>${graphql-java.version}</version>
             <scope>test</scope>
         </dependency>
 
